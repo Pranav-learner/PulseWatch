@@ -2,7 +2,7 @@
 
 **Milestone:** M0 (M0.1 + M0.2 + M0.3)  
 **Date:** 2026-12-31  
-**Final Status:** **`M0 PLANNING COMPLETE — M1 readiness blocked by outstanding prerequisites.`**  
+**Final Status:** **`M0 PLANNING COMPLETE — M1 IMPLEMENTATION READINESS PENDING STORAGE REMEDIATION AND FINAL HOST CHECKS.`**  
 
 ---
 
@@ -40,7 +40,7 @@ No application code (`go.mod`, `.go` files), SQL migrations, or Git commits/push
 ## 4. Primary Test Project Baseline
 
 - **Project:** Finance Management (Java / Spring Boot, Public repo, runs locally, not currently deployed, no CI/CD configured).
-- **Pending Owner Verification:** Exact repository URL, database, build tool, local port, and health endpoint.
+- **Ownership & URL:** Repository ownership and GitHub URL availability confirmed by owner (exact URL, database, build tool, local port, and health endpoint remain uninvented / pending owner details).
 - **SSRF Guardrail:** Early Mode 4 probes and failure tests will use controlled test fixtures; external-probe SSRF rules will not be weakened for `localhost`.
 
 ---
@@ -73,33 +73,41 @@ No application code (`go.mod`, `.go` files), SQL migrations, or Git commits/push
 | `AGENTS.md`, `README.md`, `.gitignore` prepared | **Completed** |
 | Primary test project baseline (`Finance Management`) recorded | **Completed** (repo URL/port/health endpoint pending) |
 | Detailed M1 implementation plan (`M1.1`–`M1.4`) written | **Completed** |
-| Workspace disk space >= 20% free safety threshold | **Outstanding (Blocker: 5.2 GiB / 5% free)** |
-| Host PostgreSQL installed, verified, and ports `5432`/`8081` checked | **Outstanding (Blocker for M1.2)** |
+| Workspace disk space >= 20% free safety threshold | **Outstanding (Blocker: ~5.1 GiB / 5% free; reclamation in progress)** |
+| Host PostgreSQL installed, verified, and DBs accessible | **Completed** (Native PostgreSQL 18.7 accepting TCP on `127.0.0.1:5433`; `pulsewatch_dev` & `pulsewatch_test` accessible via `pulsewatch` role; collation refreshed `2.43` -> `2.44`, object rebuild/verification not established) |
+| Go toolchain verified and pinned | **Completed** (`go1.27.5-X:nodwarf5 linux/amd64`; pinned by owner) |
+| Finance Management ownership & URL availability | **Completed** (Public, local, not deployed, no CI/CD; technical details pending) |
+| Host port `8081` (PulseWatch API) verified free | **Outstanding** |
 
 ---
 
 ## 8. Host-Level Prerequisites
 
-Before starting M1, the owner must on the **host terminal**:
-1. Free disk space on `/dev/nvme0n1p5` to at least `15–20 GiB` free (`< 80–85%` used).
-2. Verify or install native PostgreSQL (`psql --version`, `systemctl status postgresql`) and ensure `5432` and `8081` are free (`ss -tlnp`).
-3. Confirm the missing `Finance Management` details (GitHub URL, build tool, DB, local port, health path).
+Verified on host:
+- PostgreSQL `18.7` accepting TCP connections on `127.0.0.1:5433`, with `pulsewatch_dev` and `pulsewatch_test` accessible through the `pulsewatch` role (collation versions refreshed `2.43` -> `2.44`; rebuilding/verification of previously affected objects not established).
+- Go toolchain pinned by owner.
+- Finance Management repository ownership and GitHub URL availability confirmed.
+
+Remaining before M1 implementation:
+1. Complete disk-space reclamation on `/dev/nvme0n1p5` to meet the 20% free-space safety threshold (currently `~5.1 GiB` available / `95%` used).
+2. Confirm port `8081` is free (`ss -tlnp | grep ':8081\b'`).
+3. Share the remaining `Finance Management` technical details (URL, build tool, DB, local port, health path) when ready for Mode 1/2 testing.
 
 ---
 
 ## 9. Known Risks and Blockers
 
-- **Disk Space Blocker (`5.2 GiB` / `95%` used):** Violates the `20%` free threshold in [06-capacity-and-cost.md](../../06-capacity-and-cost.md); risks `ENOSPC` during PostgreSQL init or Go builds.
-- **Missing PostgreSQL:** Required for `M1.2`–`M1.4` (`pgxpool`, `goose`, `SKIP LOCKED`).
-- **Sandbox Visibility:** Host Docker daemon and host listening ports remain unverified from inside the agent sandbox.
+- **Disk Space Blocker (`~5.1 GiB` / `95%` used):** Violates the `20%` free threshold in [06-capacity-and-cost.md](../../06-capacity-and-cost.md); risks `ENOSPC` during Go builds, module downloads, or backups.
+- **PostgreSQL Collation Refresh Note:** Collation versions were refreshed (`2.43` -> `2.44`), but rebuilding or verification of previously affected objects has not been established.
+- **Sandbox Visibility:** Host port `8081` and Docker daemon remain unverified from inside the agent sandbox.
 
 ---
 
 ## 10. M1 Readiness Status
 
-**`M0 PLANNING COMPLETE — M1 readiness blocked by outstanding prerequisites.`**
+**`M0 PLANNING COMPLETE — M1 IMPLEMENTATION READINESS PENDING STORAGE REMEDIATION AND FINAL HOST CHECKS.`**
 
-Planning, ADRs, repository conventions, and the M1 implementation plan are complete. Coding (`M1.1`–`M1.4`) must wait until disk space is reclaimed and host PostgreSQL availability is verified.
+M0 planning and repository preparation activities are complete. Coding (`M1.1`–`M1.4`) remains gated on disk-space remediation and final host port `8081` verification.
 
 ---
 

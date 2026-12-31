@@ -20,7 +20,7 @@ M1 establishes the working Go modular monolith (`cmd/api` and `cmd/worker`), Pos
 ## M1.1 — Go Application Foundation
 
 ### 1. Objective
-Initialize the Go module, establish clean `cmd/` and `internal/` package boundaries, load and validate typed configuration, configure `log/slog` structured logging, wire `context.Context` cancellation and graceful shutdown, and expose `/healthz` and `/readyz`.
+Initialize the Go module, establish clean `cmd/` and `internal/` package boundaries, load and validate typed configuration, configure `log/slog` structured logging, wire `context.Context` cancellation and graceful shutdown, and expose process liveness (`/healthz`) on `cmd/api` (with database and migration readiness checks completed in M1.2).
 
 ### 2. Relevant Documentation & Requirement IDs
 - [08-low-level-design-and-schema.md](../../08-low-level-design-and-schema.md) (Section 1: Go repository layout)
@@ -36,13 +36,13 @@ Initialize the Go module, establish clean `cmd/` and `internal/` package boundar
 ### 4. Technical Concepts to Learn
 - **Modular Monolith Boundaries:** How `internal/` prevents external imports and keeps domain packages decoupled without circular dependencies.
 - **Structured Logging (`log/slog`):** Attaching `request_id`, `component`, and `error_class` while redacting secrets.
-- **Liveness vs. Readiness:** `/healthz` checks only that the process is alive; `/readyz` verifies DB connectivity and migration state.
+- **Liveness vs. Readiness:** `/healthz` checks only that `cmd/api` is alive; `/readyz` verifies DB connectivity and migration state (wired in M1.2). `cmd/worker` operates independently without an HTTP server initially.
 
 ### 5. Design & Data Flow
 ```text
-cmd/api/main.go    ──▶ load & validate Config ──▶ init slog ──▶ init http.Server (/healthz, /readyz)
+cmd/api/main.go    ──▶ load & validate Config ──▶ init slog ──▶ http.Server on 127.0.0.1:8081 (/healthz; /readyz wired in M1.2)
                                                                        │
-cmd/worker/main.go ──▶ load & validate Config ──▶ init slog ──▶ wait for SIGINT/SIGTERM ──▶ graceful drain
+cmd/worker/main.go ──▶ load & validate Config ──▶ init slog ──▶ worker loop (no HTTP server initially) ──▶ graceful drain
 ```
 - `internal/platform/config`: parses env vars (`PW_ENV`, `PW_HTTP_ADDR=127.0.0.1:8081`, `PW_DATABASE_URL`, `PW_WORKER_PROBE_COUNT`, etc.) and fails fast on invalid/missing required values.
 - `internal/platform/logging`: `slog.NewJSONHandler` with custom redaction helpers.
@@ -70,7 +70,7 @@ cmd/worker/main.go ──▶ load & validate Config ──▶ init slog ──�
 - `go vet ./...` and `go test -race ./...`.
 
 ### 10. Acceptance Criteria
-- `cmd/api` and `cmd/worker` build cleanly, start on `127.0.0.1:8081`, emit JSON logs, respond `200` on `/healthz`, and shut down cleanly on `SIGINT`.
+- `cmd/api` and `cmd/worker` build cleanly; **only `cmd/api` binds HTTP port `127.0.0.1:8081`** and responds `200` on `/healthz`; `cmd/worker` runs independently without an HTTP server; both emit JSON logs and shut down cleanly on `SIGINT`.
 
 ### 11. Estimated Effort
 2–3 focused hours.
@@ -86,7 +86,7 @@ cmd/worker/main.go ──▶ load & validate Config ──▶ init slog ──�
 ## M1.2 — PostgreSQL, Identity and Project Management
 
 ### 1. Objective
-Connect `pgxpool` with explicit connection budgets, set up `goose` forward-only migrations, separate `pulsewatch_dev` and `pulsewatch_test` databases, implement one-time owner bootstrap + session/CSRF auth, and build workspace-scoped `projects` and `environments` persistence.
+Connect `pgxpool` (to `127.0.0.1:5433`) with explicit connection budgets, complete database and migration readiness checks (`/readyz`), set up `goose` forward-only migrations, separate `pulsewatch_dev` and `pulsewatch_test` databases with test guards, implement one-time owner bootstrap + session/CSRF auth, and build workspace-scoped `projects` and `environments` persistence.
 
 ### 2. Relevant Documentation & Requirement IDs
 - [08-low-level-design-and-schema.md](../../08-low-level-design-and-schema.md) (Section 2 & 5)
@@ -108,11 +108,12 @@ Connect `pgxpool` with explicit connection budgets, set up `goose` forward-only 
 - Bootstrap (`POST /api/v1/auth/bootstrap`): runs inside one transaction; checks `COUNT(*) FROM users == 0` (with advisory or table lock), creates owner user, default workspace, and `workspace_members` row. Disabled once any user exists.
 
 ### 6. Implementation Sequence
-1. Verify/create `pulsewatch_dev` and `pulsewatch_test` DBs on host PostgreSQL.
+1. Verify `pulsewatch_dev` and `pulsewatch_test` DBs on host PostgreSQL (`127.0.0.1:5433`).
 2. Write `migrations/0001_init.sql` with `goose` up/down (or forward-only) SQL and run against both DBs.
-3. Implement `internal/platform/db` (`pgxpool` setup, `Ping`, transaction helper `WithTx`).
-4. Implement `internal/identity` (bootstrap, login, logout, session lookup, password hashing, token hashing).
-5. Implement `internal/projects` (CRUD for `projects` and `environments`, all queries filtered by `workspace_id`).
+3. Implement `internal/platform/db` (`pgxpool` setup, `Ping`, transaction helper `WithTx`, and test-DB safety guard that refuses to run integration tests if targeting `pulsewatch_dev`).
+4. Wire `/readyz` on `cmd/api` to verify DB connectivity and migration readiness.
+5. Implement `internal/identity` (bootstrap, login, logout, session lookup, password hashing, token hashing).
+6. Implement `internal/projects` (CRUD for `projects` and `environments`, all queries filtered by `workspace_id`).
 
 ### 7. Core Logic Owner Should Implement Personally
 - `migrations/0001_init.sql` schema, constraints, and indexes.
@@ -123,6 +124,7 @@ Connect `pgxpool` with explicit connection budgets, set up `goose` forward-only 
 - Never store plaintext passwords or raw session tokens in PostgreSQL.
 - Derive `workspace_id` strictly from the authenticated session, never from JSON request bodies.
 - Return `404` (not `403`) for inaccessible resource IDs in another workspace to avoid ID enumeration.
+- Integration test helpers must enforce a hard guard against targeting `pulsewatch_dev` (require explicit `PW_TEST_DATABASE_URL` / `_test` DB name).
 
 ### 9. Testing & Failure Scenarios
 - `T01`: Anonymous write rejected (`401`); missing CSRF rejected (`403`); seeded second workspace cannot read/modify first workspace's project (`404`).

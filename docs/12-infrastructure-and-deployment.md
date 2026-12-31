@@ -18,7 +18,7 @@
 
 M0 survey: OS/arch, free RAM/disk, virtualization availability/permissions, Git, maintained Go version, PostgreSQL local runtime, network access and current budget. Use official installation docs after versions selected; record toolchain in go.mod and dependency lock, Postgres major, optional container image pinned by digest, frontend tool version if used. Avoid global privileged installs without owner approval. Do not enable free trial requiring payment method. Choose existing open-source/local tools compatible with hardware, verify licenses.
 
-Suggested environment variables (example only, actual config validated): PW_ENV=dev; PW_HTTP_ADDR=127.0.0.1:8081; PW_DATABASE_URL=<local DSN secret>; PW_WORKER_PROBE_COUNT=4; PW_WORKER_REPO_COUNT=1; PW_AGENT_BATCH_MAX=100; PW_SANDBOX_ENABLED=false; PW_PUBLIC_SIGNUP=false; PW_EXTERNAL_PROBES_ENABLED=false until verification. Use local .env ignored from Git, restrictive permissions, separate credentials per environment. Never default prod-like access to empty password.
+Suggested environment variables (example only, actual config validated): PW_ENV=dev; PW_HTTP_ADDR=127.0.0.1:8081; PW_DATABASE_URL=<local DSN on 127.0.0.1:5433>; PW_WORKER_PROBE_COUNT=4; PW_WORKER_REPO_COUNT=1; PW_AGENT_BATCH_MAX=100; PW_SANDBOX_ENABLED=false; PW_PUBLIC_SIGNUP=false; PW_EXTERNAL_PROBES_ENABLED=false until verification. Use local .env ignored from Git, restrictive permissions, separate credentials per environment. Never default prod-like access to empty password. *(Owner-verified local host uses native PostgreSQL 18.7 on `127.0.0.1:5433`, as `5432` is occupied by an existing Docker container.)*
 
 ## 3. Local bootstrap (intended commands after implementation)
 
