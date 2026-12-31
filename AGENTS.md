@@ -42,3 +42,4 @@ Before proposing designs or writing code:
 - **No fabricated results:** Never invent test passes, benchmarks, latencies, or user counts. Mark unverified items as `unknown` or `not run`.
 - **Verify with real commands:** Run actual Go/DB/test commands (`go test`, `go vet`, etc.) after changes and report exact outputs.
 - **Close out cleanly:** Record completion status, changed files, commands executed, known issues, and remaining tests in the milestone's evidence/report. Never mark a milestone complete without owner review.
+
