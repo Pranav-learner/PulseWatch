@@ -19,7 +19,7 @@ Suggested 90-minute session: 15m read/plan, 20m design personally, 40m implement
 
 ## 2. Agent instructions for Antigravity / IDE
 
-Copy this section as project guidance or refer agents to docs/pulsewatch/01-project-scope.md.
+Copy this section as project guidance or refer agents to docs/01-project-scope.md.
 
 - Read files 01,03,10,14 before any work; then relevant mode, requirements, schema, contracts, security and test files.
 - Start by restating current milestone, FR/NFRs and non-goals. Inspect actual repo and identify divergence; do not claim unseen files exist.

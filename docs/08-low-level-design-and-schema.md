@@ -23,7 +23,7 @@ migrations/
 queries/                 # reviewed SQL / optional sqlc
 web/                     # simple dashboard
 tests/fixtures/          # synthetic/redacted
-docs/pulsewatch/         # this documentation pack
+docs/                    # this documentation pack
 scripts/
 ```
 

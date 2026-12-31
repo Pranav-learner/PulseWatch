@@ -1,0 +1,55 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*secret*
+*credentials*
+
+# Go build artifacts, binaries, and test outputs
+bin/
+dist/
+*.exe
+*.out
+coverage.out
+*.test
+*.prof
+*.pprof
+
+# Local runtime state, spools, logs, and artifacts
+*.log
+logs/
+spool/
+data/
+artifacts/
+tmp/
+
+# Database dumps and local backups
+*.sql.gz
+*.dump
+*.bak
+backups/
+pgdata/
+
+# Virtual machine images and sandbox state
+*.qcow2
+*.vmdk
+*.vdi
+*.ova
+*.iso
+vms/
+
+# Private evidence and local-only reports (keep sanitized summaries only if intentional)
+evidence/private/
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.idea/
+.vscode/
+!.vscode/extensions.json
